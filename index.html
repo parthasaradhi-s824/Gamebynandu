@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Alappuzha to Asia - Open World</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body { background: #0f172a; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* HUD Top Bar */
+  #hud {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10; gap: 8px; flex-wrap: wrap;
+  }
+  .panel {
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 12px; padding: 8px 12px;
+    backdrop-filter: blur(4px); pointer-events: auto;
+  }
+  .loc-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+  .sub-text { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  .btn-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  button {
+    background: #1e293b; color: #fff; border: 1px solid #475569;
+    border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  button:active { transform: scale(0.95); }
+  button.active { background: #0284c7; border-color: #38bdf8; }
+  button.mod-on { background: #dc2626; border-color: #f87171; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 10px #ef4444; } }
+
+  /* Speedometer */
+  #speed-box { text-align: right; min-width: 105px; }
+  #speed-val { font-size: 24px; font-weight: 800; color: #facc15; line-height: 1; }
+  #gear-val { font-size: 11px; color: #94a3b8; }
+
+  /* Mobile Touch Controls */
+  #controls {
+    position: fixed; bottom: 14px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 10;
+  }
+  .ctrl-group { display: flex; gap: 10px; pointer-events: auto; }
+  .touch-btn {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(30, 41, 59, 0.78); border: 2px solid rgba(255,255,255,0.28);
+    color: #fff; font-size: 18px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .touch-btn:active, .touch-btn.pressed { background: rgba(56, 189, 248, 0.65); border-color: #fff; }
+  .pedal { width: 64px; height: 74px; border-radius: 14px; font-size: 12px; flex-direction: column; }
+  .gas { border-color: #22c55e; color: #86efac; }
+  .brake { border-color: #ef4444; color: #fca5a5; }
+  .pop-btn { border-color: #f97316; color: #fdba74; font-size: 11px; }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    background: rgba(2, 132, 199, 0.92); color: #fff;
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 20;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div class="panel">
+    <div class="loc-title" id="loc-name">📍 ആലപ്പുഴ (സ്വന്തം വീട്)</div>
+    <div class="sub-text" id="veh-info">BMW M4 Competition | Stage 3 Mod</div>
+    <div class="btn-row">
+      <button id="btn-m4" class="active" onclick="switchVehicle('m4')">🏎️ BMW M4</button>
+      <button id="btn-splendor" onclick="switchVehicle('splendor')">🏍️ Splendor</button>
+      <button id="btn-flight" onclick="switchVehicle('flight')">✈️ Flight</button>
+      <button id="btn-mod" class="mod-on" onclick="toggleMod()">🔥 Exhaust Mod: ON</button>
+      <button onclick="goHome()">🏠 വീട്ടിലേക്ക്</button>
+    </div>
+  </div>
+
+  <div class="panel" id="speed-box">
+    <div id="speed-val">0</div>
+    <div id="gear-val">KM/H • READY</div>
+    <div class="sub-text" id="region-tag">KERALA • INDIA</div>
+  </div>
+</div>
+
+<div id="toast">ആലപ്പുഴ വീട്ടിലേക്ക് സ്വാഗതം!</div>
+<canvas id="game"></canvas>
+
+<div id="controls">
+  <div class="ctrl-group">
+    <div class="touch-btn" id="t-left">◀</div>
+    <div class="touch-btn" id="t-right">▶</div>
+  </div>
+  <div class="ctrl-group">
+    <div class="touch-btn pedal pop-btn" id="t-pop">🔥<br>POP</div>
+    <div class="touch-btn pedal brake" id="t-brake">🛑<br>BRAKE</div>
+    <div class="touch-btn pedal gas" id="t-gas">⚡<br>GAS</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d', { alpha: false });
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Web Audio API: Exhaust Backfire & Engine Sound ---
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playBackfire() {
+  initAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  // Crackling pop noise
+  const bufferSize = audioCtx.sampleRate * 0.14;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.035));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(player.type === 'splendor' ? 650 : 420, now);
+  filter.Q.value = 1.8;
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.65, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(now);
+}
+
+// --- World & Map Setup (Alappuzha -> TVM -> Asia) ---
+// Coordinates: (0,0) is Alappuzha Home!
+const landmarks = [
+  { x: 0, y: 0, r: 220, name: "📍 ആലപ്പുഴ (നിന്റെ വീട് & ഗാരേജ്)", region: "ALAPPUZHA • KERALA", type: "home" },
+  { x: 0, y: 1500, r: 280, name: "🏢 BMW റിയൽ-ലൈഫ് ഷോറൂം, തിരുവനന്തപുരം", region: "TRIVANDRUM • KERALA", type: "showroom" },
+  { x: 950, y: 400, r: 260, name: "🛫 കൊച്ചി / തിരുവനന്തപുരം ഇന്റർനാഷണൽ എയർപോർട്ട്", region: "KERALA AIRPORT", type: "airport" },
+  { x: 2400, y: -1200, r: 350, name: "🕌 ഡൽഹി & ഉത്തരേന്ത്യ", region: "NEW DELHI • ASIA", type: "city" },
+  { x: -2200, y: -1800, r: 350, name: "🏙️ ദുബായ് (Burj Khalifa Zone)", region: "DUBAI • UAE • ASIA", type: "city" },
+  { x: 4200, y: 600, r: 350, name: "🦁 സിംഗപ്പൂർ & മലേഷ്യ", region: "SINGAPORE • ASIA", type: "city" },
+  { x: 6200, y: -1600, r: 380, name: "🗼 ടോക്കിയോ, ജപ്പാൻ (Drift Hub)", region: "TOKYO • JAPAN • ASIA", type: "city" }
+];
+
+// Coconut trees with climbers in Kerala
+const coconutTrees = [];
+for (let i = 0; i < 65; i++) {
+  let tx = (Math.random() - 0.35) * 3200;
+  let ty = (Math.random() - 0.3) * 3200;
+  // Keep away from main road center
+  if (Math.abs(tx) < 130) tx += (tx >= 0 ? 160 : -160);
+  coconutTrees.push({
+    x: tx, y: ty,
+    hasClimber: i % 5 === 0,
+    climbOffset: Math.random() * Math.PI * 2
+  });
+}
+
+// Traffic Vehicles: Lorry, Tipper, JCB, Flight
+const traffic = [
+  { type: 'lorry', x: 55, y: -300, angle: Math.PI/2, speed: 2.2, color: '#eab308', label: 'KL-04 LORRY' },
+  { type: 'tipper', x: -55, y: 600, angle: -Math.PI/2, speed: 2.0, color: '#ea580c', label: 'TIPPER' },
+  { type: 'jcb', x: 180, y: 260, angle: 0, speed: 0.9, color: '#facc15', label: 'JCB 3DX' },
+  { type: 'lorry', x: 55, y: 1100, angle: Math.PI/2, speed: 2.4, color: '#16a34a', label: 'KERALA CARRIER' },
+  { type: 'jcb', x: -190, y: 1350, angle: Math.PI, speed: 0.8, color: '#facc15', label: 'JCB' },
+  { type: 'ai_plane', x: 1200, y: -500, angle: 0.4, speed: 5.5, color: '#f8fafc', label: 'AIR INDIA' }
+];
+
+// Player State (Starts directly at Alappuzha Home)
+const player = {
+  x: 0, y: 40,
+  angle: -Math.PI / 2,
+  speed: 0,
+  type: 'm4', // 'm4', 'splendor', 'flight'
+  modded: true,
+  flames: [],
+  skidMarks: [],
+  altitude: 0
+};
+
+const keys = { left: false, right: false, gas: false, brake: false };
+let lastGas = false;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = 0, 2400);
+}
+
+function updateHUDLabels() {
+  const vInfo = document.getElementById('veh-info');
+  const modStr = player.modded ? 'Stage 3 Exhaust Mod 🔥' : 'Stock Exhaust';
+  if (player.type === 'm4') vInfo.textContent = `BMW M4 Competition | ${modStr}`;
+  else if (player.type === 'splendor') vInfo.textContent = `Hero Splendor Plus | ${modStr}`;
+  else vInfo.textContent = `Boeing 777 Asia Jet | Altitude: ${Math.round(player.altitude)} ft`;
+}
+
+function switchVehicle(type) {
+  initAudio();
+  player.type = type;
+  player.speed = 0;
+  document.getElementById('btn-m4').classList.toggle('active', type === 'm4');
+  document.getElementById('btn-splendor').classList.toggle('active', type === 'splendor');
+  document.getElementById('btn-flight').classList.toggle('active', type === 'flight');
+  if (type === 'flight') {
+    player.altitude = 1200;
+    showToast('✈️ ഫ്ലൈറ്റ് മോഡ്! ഏഷ്യ മാപ്പിലേക്ക് പറക്കാം');
+  } else {
+    player.altitude = 0;
+    showToast(type === 'm4' ? '🏎️ BMW M4 റെഡി! ആക്സിലറേറ്റർ കൊടുക്കൂ' : '🏍️ Hero Splendor റെഡി! പടപടാ സൗണ്ട്');
+  }
+  updateHUDLabels();
+}
+
+function toggleMod() {
+  initAudio();
+  player.modded = !player.modded;
+  const btn = document.getElementById('btn-mod');
+  btn.textContent = player.modded ? '🔥 Exhaust Mod: ON' : '🔧 Exhaust Mod: OFF';
+  btn.classList.toggle('mod-on', player.modded);
+  if (player.modded) {
+    triggerBackfire(3);
+    showToast('🔥 എക്സോസ്റ്റ് മോഡിഫിക്കേഷൻ ON! (Pops & Bangs)');
+  }
+  updateHUDLabels();
+}
+
+function goHome() {
+  player.x = 0; player.y = 40; player.speed = 0; player.angle = -Math.PI/2;
+  if (player.type === 'flight') switchVehicle('m4');
+  showToast('🏠 ആലപ്പുഴയിലെ സ്വന്തം വീട്ടിൽ എത്തി!');
+}
+
+function triggerBackfire(count = 2) {
+  if (!player.modded || player.type === 'flight') return;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      playBackfire();
+      const backX = player.x - Math.cos(player.angle) * (player.type === 'm4' ? 28 : 20);
+      const backY = player.y - Math.sin(player.angle) * (player.type === 'm4' ? 28 : 20);
+      for (let p = 0; p < 8; p++) {
+        player.flames.push({
+          x: backX, y: backY,
+          vx: -Math.cos(player.angle) * (3 + Math.random()*4) + (Math.random()-0.5)*2,
+          vy: -Math.sin(player.angle) * (3 + Math.random()*4) + (Math.random()-0.5)*2,
+          life: 14,
+          color: Math.random() > 0.4 ? '#f97316' : '#38bdf8'
+        });
+      }
+    }, i * 110);
+  }
+}
+
+// Keyboard & Touch Controls
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === '
