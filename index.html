@@ -35,9 +35,9 @@
   @keyframes pulse { 50% { box-shadow: 0 0 10px #ef4444; } }
 
   /* Speedometer */
-  #speed-box { text-align: right; min-width: 105px; }
+  #speed-box { text-align: right; min-width: 115px; }
   #speed-val { font-size: 24px; font-weight: 800; color: #facc15; line-height: 1; }
-  #gear-val { font-size: 11px; color: #94a3b8; }
+  #gear-val { font-size: 11px; color: #94a3b8; margin-top: 2px; }
 
   /* Mobile Touch Controls */
   #controls {
@@ -51,7 +51,7 @@
     background: rgba(30, 41, 59, 0.78); border: 2px solid rgba(255,255,255,0.28);
     color: #fff; font-size: 18px; font-weight: bold;
     display: flex; align-items: center; justify-content: center;
-    touch-action: manipulation;
+    touch-action: manipulation; cursor: pointer;
   }
   .touch-btn:active, .touch-btn.pressed { background: rgba(56, 189, 248, 0.65); border-color: #fff; }
   .pedal { width: 64px; height: 74px; border-radius: 14px; font-size: 12px; flex-direction: column; }
@@ -61,7 +61,7 @@
 
   /* Toast Notification */
   #toast {
-    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
     background: rgba(2, 132, 199, 0.92); color: #fff;
     padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
     pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 20;
@@ -74,7 +74,7 @@
 <div id="hud">
   <div class="panel">
     <div class="loc-title" id="loc-name">📍 ആലപ്പുഴ (സ്വന്തം വീട്)</div>
-    <div class="sub-text" id="veh-info">BMW M4 Competition | Stage 3 Mod</div>
+    <div class="sub-text" id="veh-info">BMW M4 Competition | Stage 3 Exhaust Mod 🔥</div>
     <div class="btn-row">
       <button id="btn-m4" class="active" onclick="switchVehicle('m4')">🏎️ BMW M4</button>
       <button id="btn-splendor" onclick="switchVehicle('splendor')">🏍️ Splendor</button>
@@ -86,8 +86,8 @@
 
   <div class="panel" id="speed-box">
     <div id="speed-val">0</div>
-    <div id="gear-val">KM/H • READY</div>
-    <div class="sub-text" id="region-tag">KERALA • INDIA</div>
+    <div id="gear-val">KM/H • N</div>
+    <div class="sub-text" id="region-tag">ALAPPUZHA • KERALA</div>
   </div>
 </div>
 
@@ -117,7 +117,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// --- Web Audio API: Exhaust Backfire & Engine Sound ---
+// --- Web Audio API: Exhaust Backfire ---
 let audioCtx = null;
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -128,8 +128,7 @@ function playBackfire() {
   initAudio();
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
-  // Crackling pop noise
-  const bufferSize = audioCtx.sampleRate * 0.14;
+  const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < bufferSize; i++) {
@@ -140,7 +139,7 @@ function playBackfire() {
 
   const filter = audioCtx.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(player.type === 'splendor' ? 650 : 420, now);
+  filter.frequency.setValueAtTime(player.type === 'splendor' ? 680 : 420, now);
   filter.Q.value = 1.8;
 
   const gain = audioCtx.createGain();
@@ -154,23 +153,21 @@ function playBackfire() {
 }
 
 // --- World & Map Setup (Alappuzha -> TVM -> Asia) ---
-// Coordinates: (0,0) is Alappuzha Home!
 const landmarks = [
-  { x: 0, y: 0, r: 220, name: "📍 ആലപ്പുഴ (നിന്റെ വീട് & ഗാരേജ്)", region: "ALAPPUZHA • KERALA", type: "home" },
-  { x: 0, y: 1500, r: 280, name: "🏢 BMW റിയൽ-ലൈഫ് ഷോറൂം, തിരുവനന്തപുരം", region: "TRIVANDRUM • KERALA", type: "showroom" },
-  { x: 950, y: 400, r: 260, name: "🛫 കൊച്ചി / തിരുവനന്തപുരം ഇന്റർനാഷണൽ എയർപോർട്ട്", region: "KERALA AIRPORT", type: "airport" },
-  { x: 2400, y: -1200, r: 350, name: "🕌 ഡൽഹി & ഉത്തരേന്ത്യ", region: "NEW DELHI • ASIA", type: "city" },
-  { x: -2200, y: -1800, r: 350, name: "🏙️ ദുബായ് (Burj Khalifa Zone)", region: "DUBAI • UAE • ASIA", type: "city" },
-  { x: 4200, y: 600, r: 350, name: "🦁 സിംഗപ്പൂർ & മലേഷ്യ", region: "SINGAPORE • ASIA", type: "city" },
-  { x: 6200, y: -1600, r: 380, name: "🗼 ടോക്കിയോ, ജപ്പാൻ (Drift Hub)", region: "TOKYO • JAPAN • ASIA", type: "city" }
+  { x: 0, y: 0, r: 220, name: "📍 ആലപ്പുഴ (നിന്റെ വീട് & ഗാരേജ്)", region: "ALAPPUZHA • KERALA", type: "home", color: "#166534" },
+  { x: 0, y: 1500, r: 280, name: "🏢 BMW റിയൽ-ലൈഫ് ഷോറൂം, തിരുവനന്തപുരം", region: "TRIVANDRUM • KERALA", type: "showroom", color: "#1e3a8a" },
+  { x: 950, y: 400, r: 260, name: "🛫 കൊച്ചി / തിരുവനന്തപുരം ഇന്റർനാഷണൽ എയർപോർട്ട്", region: "KERALA AIRPORT", type: "airport", color: "#334155" },
+  { x: 2400, y: -1200, r: 350, name: "🕌 ഡൽഹി & ഉത്തരേന്ത്യ", region: "NEW DELHI • ASIA", type: "city", color: "#78350f" },
+  { x: -2200, y: -1800, r: 350, name: "🏙️ ദുബായ് (Burj Khalifa Zone)", region: "DUBAI • UAE • ASIA", type: "city", color: "#92400e" },
+  { x: 4200, y: 600, r: 350, name: "🦁 സിംഗപ്പൂർ & മലേഷ്യ", region: "SINGAPORE • ASIA", type: "city", color: "#065f46" },
+  { x: 6200, y: -1600, r: 380, name: "🗼 ടോക്കിയോ, ജപ്പാൻ (Drift Hub)", region: "TOKYO • JAPAN • ASIA", type: "city", color: "#312e81" }
 ];
 
 // Coconut trees with climbers in Kerala
 const coconutTrees = [];
-for (let i = 0; i < 65; i++) {
+for (let i = 0; i < 70; i++) {
   let tx = (Math.random() - 0.35) * 3200;
   let ty = (Math.random() - 0.3) * 3200;
-  // Keep away from main road center
   if (Math.abs(tx) < 130) tx += (tx >= 0 ? 160 : -160);
   coconutTrees.push({
     x: tx, y: ty,
@@ -181,28 +178,28 @@ for (let i = 0; i < 65; i++) {
 
 // Traffic Vehicles: Lorry, Tipper, JCB, Flight
 const traffic = [
-  { type: 'lorry', x: 55, y: -300, angle: Math.PI/2, speed: 2.2, color: '#eab308', label: 'KL-04 LORRY' },
-  { type: 'tipper', x: -55, y: 600, angle: -Math.PI/2, speed: 2.0, color: '#ea580c', label: 'TIPPER' },
+  { type: 'lorry', x: 45, y: -300, angle: Math.PI/2, speed: 2.2, color: '#eab308', label: 'KL-04 LORRY' },
+  { type: 'tipper', x: -45, y: 600, angle: -Math.PI/2, speed: 2.0, color: '#ea580c', label: 'TIPPER' },
   { type: 'jcb', x: 180, y: 260, angle: 0, speed: 0.9, color: '#facc15', label: 'JCB 3DX' },
-  { type: 'lorry', x: 55, y: 1100, angle: Math.PI/2, speed: 2.4, color: '#16a34a', label: 'KERALA CARRIER' },
+  { type: 'lorry', x: 45, y: 1100, angle: Math.PI/2, speed: 2.4, color: '#16a34a', label: 'KERALA CARRIER' },
   { type: 'jcb', x: -190, y: 1350, angle: Math.PI, speed: 0.8, color: '#facc15', label: 'JCB' },
   { type: 'ai_plane', x: 1200, y: -500, angle: 0.4, speed: 5.5, color: '#f8fafc', label: 'AIR INDIA' }
 ];
 
-// Player State (Starts directly at Alappuzha Home)
+// Player State
 const player = {
   x: 0, y: 40,
   angle: -Math.PI / 2,
   speed: 0,
-  type: 'm4', // 'm4', 'splendor', 'flight'
+  type: 'm4',
   modded: true,
   flames: [],
-  skidMarks: [],
-  altitude: 0
+  altitude: 0,
+  lastZone: ''
 };
 
 const keys = { left: false, right: false, gas: false, brake: false };
-let lastGas = false;
+let prevGas = false;
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -217,7 +214,7 @@ function updateHUDLabels() {
   const modStr = player.modded ? 'Stage 3 Exhaust Mod 🔥' : 'Stock Exhaust';
   if (player.type === 'm4') vInfo.textContent = `BMW M4 Competition | ${modStr}`;
   else if (player.type === 'splendor') vInfo.textContent = `Hero Splendor Plus | ${modStr}`;
-  else vInfo.textContent = `Boeing 777 Asia Jet | Altitude: ${Math.round(player.altitude)} ft`;
+  else vInfo.textContent = `Boeing 777 Asia Jet | Alt: ${Math.round(player.altitude)} ft`;
 }
 
 function switchVehicle(type) {
@@ -228,7 +225,7 @@ function switchVehicle(type) {
   document.getElementById('btn-splendor').classList.toggle('active', type === 'splendor');
   document.getElementById('btn-flight').classList.toggle('active', type === 'flight');
   if (type === 'flight') {
-    player.altitude = 1200;
+    player.altitude = 1500;
     showToast('✈️ ഫ്ലൈറ്റ് മോഡ്! ഏഷ്യ മാപ്പിലേക്ക് പറക്കാം');
   } else {
     player.altitude = 0;
@@ -261,23 +258,317 @@ function triggerBackfire(count = 2) {
   for (let i = 0; i < count; i++) {
     setTimeout(() => {
       playBackfire();
-      const backX = player.x - Math.cos(player.angle) * (player.type === 'm4' ? 28 : 20);
-      const backY = player.y - Math.sin(player.angle) * (player.type === 'm4' ? 28 : 20);
-      for (let p = 0; p < 8; p++) {
+      const offset = player.type === 'm4' ? 28 : 20;
+      const backX = player.x - Math.cos(player.angle) * offset;
+      const backY = player.y - Math.sin(player.angle) * offset;
+      for (let p = 0; p < 10; p++) {
         player.flames.push({
           x: backX, y: backY,
-          vx: -Math.cos(player.angle) * (3 + Math.random()*4) + (Math.random()-0.5)*2,
-          vy: -Math.sin(player.angle) * (3 + Math.random()*4) + (Math.random()-0.5)*2,
+          vx: -Math.cos(player.angle) * (3 + Math.random() * 4) + (Math.random() - 0.5) * 2.5,
+          vy: -Math.sin(player.angle) * (3 + Math.random() * 4) + (Math.random() - 0.5) * 2.5,
           life: 14,
-          color: Math.random() > 0.4 ? '#f97316' : '#38bdf8'
+          color: Math.random() > 0.35 ? '#f97316' : '#38bdf8'
         });
       }
     }, i * 110);
   }
 }
 
-// Keyboard & Touch Controls
+// Keyboard Controls
 window.addEventListener('keydown', e => {
   initAudio();
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === '
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') keys.left = true;
+  if (k === 'arrowright' || k === 'd') keys.right = true;
+  if (k === 'arrowup' || k === 'w') keys.gas = true;
+  if (k === 'arrowdown' || k === 's') keys.brake = true;
+  if (k === ' ' || k === 'f') triggerBackfire(2);
+});
+
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') keys.left = false;
+  if (k === 'arrowright' || k === 'd') keys.right = false;
+  if (k === 'arrowup' || k === 'w') keys.gas = false;
+  if (k === 'arrowdown' || k === 's') keys.brake = false;
+});
+
+// Touch Controls
+function bindTouch(id, prop, onAction) {
+  const el = document.getElementById(id);
+  const start = e => {
+    e.preventDefault();
+    initAudio();
+    if (prop) keys[prop] = true;
+    el.classList.add('pressed');
+    if (onAction) onAction();
+  };
+  const end = e => {
+    e.preventDefault();
+    if (prop) keys[prop] = false;
+    el.classList.remove('pressed');
+  };
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', end);
+}
+
+bindTouch('t-left', 'left');
+bindTouch('t-right', 'right');
+bindTouch('t-gas', 'gas');
+bindTouch('t-brake', 'brake');
+bindTouch('t-pop', null, () => triggerBackfire(3));
+
+// --- Game Update ---
+function update() {
+  const isFlight = player.type === 'flight';
+  const maxSpeed = isFlight ? 16 : (player.type === 'm4' ? 12.5 : 8.5);
+  const accel = isFlight ? 0.28 : (player.type === 'm4' ? 0.26 : 0.2);
+
+  if (keys.gas) {
+    player.speed = Math.min(maxSpeed, player.speed + accel);
+  } else if (keys.brake) {
+    player.speed = Math.max(-3.5, player.speed - 0.35);
+  } else {
+    player.speed *= isFlight ? 0.992 : 0.965;
+    if (Math.abs(player.speed) < 0.04) player.speed = 0;
+  }
+
+  // Pops & bangs when releasing gas at speed
+  if (prevGas && !keys.gas && player.speed > 4.5 && player.modded && !isFlight) {
+    triggerBackfire(2);
+  }
+  prevGas = keys.gas;
+
+  const turnRate = isFlight ? 0.032 : (0.045 * Math.min(1, Math.abs(player.speed) / 2.2));
+  if (Math.abs(player.speed) > 0.1 || isFlight) {
+    const dir = player.speed >= -0.05 ? 1 : -1;
+    if (keys.left) player.angle -= turnRate * dir;
+    if (keys.right) player.angle += turnRate * dir;
+  }
+
+  player.x += Math.cos(player.angle) * player.speed;
+  player.y += Math.sin(player.angle) * player.speed;
+
+  if (isFlight) {
+    player.altitude = Math.max(400, Math.min(35000, player.altitude + (keys.gas ? 65 : -12)));
+    updateHUDLabels();
+  }
+
+  // Update flames
+  for (let i = player.flames.length - 1; i >= 0; i--) {
+    const f = player.flames[i];
+    f.x += f.vx;
+    f.y += f.vy;
+    f.life--;
+    if (f.life <= 0) player.flames.splice(i, 1);
+  }
+
+  // Update traffic
+  for (const t of traffic) {
+    t.x += Math.cos(t.angle) * t.speed;
+    t.y += Math.sin(t.angle) * t.speed;
+    if (Math.hypot(t.x - player.x, t.y - player.y) > 2600) {
+      t.x = player.x + (Math.random() - 0.5) * 1800;
+      t.y = player.y + (Math.random() - 0.5) * 1800;
+    }
+  }
+
+  // Check landmarks / location HUD
+  let currentLoc = { name: "🛣️ ദേശീയപാത / ഏഷ്യ റൂട്ട്", region: "OPEN WORLD ASIA", type: "road" };
+  for (const lm of landmarks) {
+    if (Math.hypot(player.x - lm.x, player.y - lm.y) < lm.r) {
+      currentLoc = lm;
+      break;
+    }
+  }
+  document.getElementById('loc-name').textContent = currentLoc.name;
+  document.getElementById('region-tag').textContent = currentLoc.region;
+  if (currentLoc.name !== player.lastZone && currentLoc.type !== 'road') {
+    player.lastZone = currentLoc.name;
+    showToast(`${currentLoc.name} - എത്തിച്ചേർന്നു!`);
+  } else if (currentLoc.type === 'road') {
+    player.lastZone = '';
+  }
+
+  // Speedometer
+  const kmh = Math.round(Math.abs(player.speed) * (isFlight ? 42 : 18));
+  document.getElementById('speed-val').textContent = kmh;
+  const gear = player.speed < -0.2 ? 'R' : kmh === 0 ? 'N' : Math.min(6, Math.floor(kmh / 35) + 1);
+  document.getElementById('gear-val').textContent = `${isFlight ? 'KTS' : 'KM/H'} • GEAR ${gear}`;
+}
+
+// --- Rendering ---
+function draw() {
+  const isFlight = player.type === 'flight';
+  ctx.fillStyle = isFlight ? '#0c4a6e' : '#14532d';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  const zoom = isFlight ? 0.68 : 1.0;
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-player.x, -player.y);
+
+  // Grid / terrain lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 2;
+  const gridSize = 400;
+  const startX = Math.floor((player.x - W) / gridSize) * gridSize;
+  const endX = Math.floor((player.x + W) / gridSize) * gridSize;
+  const startY = Math.floor((player.y - H) / gridSize) * gridSize;
+  const endY = Math.floor((player.y + H) / gridSize) * gridSize;
+  for (let gx = startX; gx <= endX; gx += gridSize) {
+    ctx.beginPath(); ctx.moveTo(gx, startY); ctx.lineTo(gx, endY); ctx.stroke();
+  }
+  for (let gy = startY; gy <= endY; gy += gridSize) {
+    ctx.beginPath(); ctx.moveTo(startX, gy); ctx.lineTo(endX, gy); ctx.stroke();
+  }
+
+  // Main Highway connecting Alappuzha (0,0) -> TVM (0,1500) -> Asia waypoints
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 110;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -1000);
+  ctx.lineTo(0, 1500);
+  ctx.lineTo(950, 400);
+  ctx.lineTo(2400, -1200);
+  ctx.lineTo(4200, 600);
+  ctx.lineTo(6200, -1600);
+  ctx.stroke();
+
+  // Center dashed line
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([24, 24]);
+  ctx.beginPath();
+  ctx.moveTo(0, -1000);
+  ctx.lineTo(0, 1500);
+  ctx.lineTo(950, 400);
+  ctx.lineTo(2400, -1200);
+  ctx.lineTo(4200, 600);
+  ctx.lineTo(6200, -1600);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Landmarks
+  for (const lm of landmarks) {
+    ctx.fillStyle = lm.color;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.arc(lm.x, lm.y, lm.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(lm.name, lm.x, lm.y - lm.r - 12);
+  }
+
+  // Coconut trees & climbers
+  const tNow = Date.now() * 0.003;
+  for (const tree of coconutTrees) {
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.arc(tree.x, tree.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Palm fronds
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 4;
+    for (let a = 0; a < 6; a++) {
+      const ang = (a / 6) * Math.PI * 2 + Math.sin(tNow + tree.climbOffset) * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(tree.x, tree.y);
+      ctx.lineTo(tree.x + Math.cos(ang) * 28, tree.y + Math.sin(ang) * 28);
+      ctx.stroke();
+    }
+
+    if (tree.hasClimber) {
+      const pulse = Math.sin(tNow * 2 + tree.climbOffset) * 4;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(tree.x + 8, tree.y + pulse, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Traffic
+  for (const t of traffic) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.rotate(t.angle);
+    if (t.type === 'ai_plane') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(28, 0); ctx.lineTo(-20, -24); ctx.lineTo(-14, 0); ctx.lineTo(-20, 24);
+      ctx.closePath(); ctx.fill();
+    } else {
+      const w = t.type === 'jcb' ? 34 : 52;
+      const h = t.type === 'jcb' ? 20 : 24;
+      ctx.fillStyle = t.color;
+      ctx.fillRect(-w/2, -h/2, w, h);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.label, t.x, t.y - 18);
+  }
+
+  // Exhaust Flames
+  for (const f of player.flames) {
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, Math.max(2, f.life * 0.45), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Player Vehicle
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+  if (player.type === 'm4') {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-24, -12, 48, 24);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-10, -9, 22, 18);
+  } else if (player.type === 'splendor') {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-18, -5, 36, 10);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-6, -4, 12, 8);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(32, 0); ctx.lineTo(-24, -28); ctx.lineTo(-16, 0); ctx.lineTo(-24, 28);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
